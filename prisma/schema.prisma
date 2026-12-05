@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // In produzione il DB è Turso (SQLite gestito) via adapter libSQL: vedi src/lib/db.ts
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -36,6 +38,8 @@ model Activity {
   /// Immagine dell'attività salvata nel DB (niente file su disco da gestire)
   image     Bytes?
   imageType String?
+  /// In alternativa al file: link a un'immagine esterna
+  imageUrl  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 

@@ -159,7 +159,14 @@ function ActivityRow({ activity: a, showDate }: { activity: TripActivity; showDa
           <p className="mt-1 line-clamp-1 text-xs whitespace-pre-line text-slate-500">{a.notes}</p>
         )}
       </div>
-      {image && <img src={image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
+      {image && (
+        <img
+          src={image}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="size-12 shrink-0 rounded-lg object-cover"
+        />
+      )}
     </div>
   );
 }
@@ -181,14 +188,20 @@ function ActivityDetail({
   return (
     <article>
       {image ? (
-        <img src={image} alt={a.title} className="aspect-video w-full bg-slate-100 object-cover" />
+        <img
+          src={image}
+          alt={a.title}
+          referrerPolicy="no-referrer"
+          // Modale ingrandita: immagine intera su fondo scuro, alta quasi quanto lo schermo.
+          className="aspect-video w-full bg-slate-100 object-cover group-data-expanded/modal:aspect-auto group-data-expanded/modal:h-[65vh] group-data-expanded/modal:bg-slate-900 group-data-expanded/modal:object-contain"
+        />
       ) : (
         <div className="flex aspect-[3/1] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand-50 to-brand-100 text-brand-700">
           <ImageIcon className="size-8 opacity-60" />
           <span className="text-sm opacity-80">Nessuna immagine</span>
         </div>
       )}
-      <div className="flex flex-col gap-4 p-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">{a.title}</h2>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500">

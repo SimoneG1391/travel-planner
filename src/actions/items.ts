@@ -12,6 +12,7 @@ import {
   bookingSchema,
   checklistSchema,
   expenseSchema,
+  imageUrlSchema,
   type ActivityInput,
   type BookingInput,
   type ChecklistInput,
@@ -57,13 +58,35 @@ export async function setActivityImage(
   if (!file.type.startsWith("image/")) return { ok: false, error: "Il file non è un'immagine" };
   if (file.size > IMAGE_MAX_BYTES) return { ok: false, error: "Immagine troppo grande (max 4 MB)" };
   const image = Buffer.from(await file.arrayBuffer());
-  await db.activity.update({ where: { id, tripId }, data: { image, imageType: file.type } });
+  await db.activity.update({
+    where: { id, tripId },
+    data: { image, imageType: file.type, imageUrl: null },
+  });
+  refresh(tripId);
+  return ok(null);
+}
+
+/** Usa come immagine un link esterno (al posto di un file caricato). */
+export async function setActivityImageUrl(
+  tripId: string,
+  id: string,
+  url: string,
+): Promise<ActionResult> {
+  const p = imageUrlSchema.safeParse(url);
+  if (!p.success) return invalid(p.error);
+  await db.activity.update({
+    where: { id, tripId },
+    data: { imageUrl: p.data, image: null, imageType: null },
+  });
   refresh(tripId);
   return ok(null);
 }
 
 export async function removeActivityImage(tripId: string, id: string): Promise<void> {
-  await db.activity.update({ where: { id, tripId }, data: { image: null, imageType: null } });
+  await db.activity.update({
+    where: { id, tripId },
+    data: { image: null, imageType: null, imageUrl: null },
+  });
   refresh(tripId);
 }
 

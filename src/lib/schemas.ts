@@ -106,6 +106,14 @@ export const bookingSchema = z
     path: ["endDay"],
   });
 
+export const imageUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (v) => /^https?:\/\//i.test(v) && z.url().safeParse(v).success,
+    "Link non valido (serve http/https)",
+  );
+
 export type TripInput = z.input<typeof tripSchema>;
 export type ActivityInput = z.input<typeof activitySchema>;
 export type ExpenseInput = z.input<typeof expenseSchema>;

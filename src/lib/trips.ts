@@ -19,6 +19,7 @@ export const getTrip = cache(async (id: string) => {
           location: true,
           notes: true,
           imageType: true,
+          imageUrl: true,
           updatedAt: true,
         },
       },
@@ -34,9 +35,18 @@ export const getTrip = cache(async (id: string) => {
 export type FullTrip = Awaited<ReturnType<typeof getTrip>>;
 export type TripActivity = FullTrip["activities"][number];
 
-/** URL dell'immagine di un'attività (con versione per evitare la cache dopo un cambio). */
-export function activityImageUrl(a: { id: string; imageType: string | null; updatedAt: Date }) {
-  return a.imageType ? `/api/activities/${a.id}/image?v=${a.updatedAt.getTime()}` : null;
+/**
+ * URL dell'immagine di un'attività: il file caricato (servito dal DB, con versione per evitare
+ * la cache dopo un cambio) oppure il link esterno.
+ */
+export function activityImageUrl(a: {
+  id: string;
+  imageType: string | null;
+  imageUrl: string | null;
+  updatedAt: Date;
+}) {
+  if (a.imageType) return `/api/activities/${a.id}/image?v=${a.updatedAt.getTime()}`;
+  return a.imageUrl;
 }
 
 export type TripStatus = "upcoming" | "ongoing" | "past";
