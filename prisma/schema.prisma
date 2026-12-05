@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Trip {
+  id          String          @id @default(cuid())
+  name        String
+  destination String
+  startDate   DateTime
+  endDate     DateTime
+  budget      Float?
+  currency    String          @default("EUR")
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  activities  Activity[]
+  expenses    Expense[]
+  checklist   ChecklistItem[]
+  bookings    Booking[]
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date      DateTime
+  time      String?
+  title     String
+  location  String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([tripId, date])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  tripId      String
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date        DateTime
+  description String
+  amount      Float
+  /// trasporti | alloggio | cibo | attivita | altro
+  category    String
+  createdAt   DateTime @default(now())
+
+  @@index([tripId])
+}
+
+model ChecklistItem {
+  id        String   @id @default(cuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  text      String
+  done      Boolean  @default(false)
+  /// bagagli | todo
+  group     String
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
+}
+
+model Booking {
+  id               String    @id @default(cuid())
+  tripId           String
+  trip             Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  /// volo | hotel | treno | auto | altro
+  type             String
+  title            String
+  startAt          DateTime
+  endAt            DateTime?
+  confirmationCode String?
+  provider         String?
+  url              String?
+  price            Float?
+  notes            String?
+  createdAt        DateTime  @default(now())
+
+  @@index([tripId, startAt])
+}
