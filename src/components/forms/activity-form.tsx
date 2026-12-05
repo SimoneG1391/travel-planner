@@ -1,8 +1,10 @@
 "use client";
 
 import { saveActivity } from "@/actions/items";
+import type { DayOption } from "@/lib/dates";
 import { activitySchema, type ActivityInput } from "@/lib/schemas";
 import { Field, Input, Textarea } from "../ui";
+import { DaySelect } from "./day-select";
 import { FormFooter } from "./form-footer";
 import { useActionForm } from "./use-action-form";
 
@@ -10,20 +12,20 @@ export function ActivityForm({
   tripId,
   id,
   initial,
-  minDate,
-  maxDate,
+  days,
+  defaultDay,
 }: {
   tripId: string;
   id?: string;
   initial?: ActivityInput;
-  minDate: string;
-  maxDate: string;
+  days: DayOption[];
+  defaultDay: string;
 }) {
   const { form, onSubmit, serverError } = useActionForm({
     schema: activitySchema,
     defaultValues:
       initial ??
-      ({ date: minDate, time: "", title: "", location: "", notes: "" } satisfies ActivityInput),
+      ({ date: defaultDay, time: "", title: "", location: "", notes: "" } satisfies ActivityInput),
     action: (values) => saveActivity(tripId, id ?? null, values),
   });
   const { register, formState } = form;
@@ -35,7 +37,7 @@ export function ActivityForm({
         <Input placeholder="Visita al tempio" {...register("title")} />
       </Field>
       <Field label="Giorno" error={e.date?.message}>
-        <Input type="date" min={minDate} max={maxDate} {...register("date")} />
+        <DaySelect days={days} current={initial?.date} {...register("date")} />
       </Field>
       <Field label="Ora (opzionale)" error={e.time?.message}>
         <Input type="time" {...register("time")} />

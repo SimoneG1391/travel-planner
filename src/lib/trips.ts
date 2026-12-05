@@ -8,7 +8,20 @@ export const getTrip = cache(async (id: string) => {
   const trip = await db.trip.findUnique({
     where: { id },
     include: {
-      activities: { orderBy: [{ date: "asc" }, { time: "asc" }, { createdAt: "asc" }] },
+      // Tutto tranne i byte dell'immagine, serviti a parte da /api/activities/[id]/image.
+      activities: {
+        orderBy: [{ date: "asc" }, { time: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          date: true,
+          time: true,
+          title: true,
+          location: true,
+          notes: true,
+          imageType: true,
+          updatedAt: true,
+        },
+      },
       expenses: { orderBy: [{ date: "desc" }, { createdAt: "desc" }] },
       checklist: { orderBy: { createdAt: "asc" } },
       bookings: { orderBy: { startAt: "asc" } },
@@ -19,6 +32,12 @@ export const getTrip = cache(async (id: string) => {
 });
 
 export type FullTrip = Awaited<ReturnType<typeof getTrip>>;
+export type TripActivity = FullTrip["activities"][number];
+
+/** URL dell'immagine di un'attività (con versione per evitare la cache dopo un cambio). */
+export function activityImageUrl(a: { id: string; imageType: string | null; updatedAt: Date }) {
+  return a.imageType ? `/api/activities/${a.id}/image?v=${a.updatedAt.getTime()}` : null;
+}
 
 export type TripStatus = "upcoming" | "ongoing" | "past";
 

@@ -16,8 +16,11 @@ export function Editable({
   onDelete,
   confirmText = "Eliminare questo elemento?",
   className,
+  actions,
 }: {
   view: ReactNode;
+  /** Azioni alternative (es. link) mostrate al posto di modifica/elimina. */
+  actions?: ReactNode;
   form?: ReactNode;
   onDelete?: () => Promise<void>;
   confirmText?: string;
@@ -43,6 +46,7 @@ export function Editable({
     <div className={cn("group flex items-start gap-3", pending && "opacity-40", className)}>
       <div className="min-w-0 flex-1">{view}</div>
       <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
+        {actions}
         {form && (
           <Button
             variant="ghost"

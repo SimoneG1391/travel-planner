@@ -5,7 +5,8 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { parseDateTime, parseDay } from "@/lib/dates";
+import { BOOKING_EXPENSE_CATEGORY, IMAGE_MAX_BYTES } from "@/lib/constants";
+import { parseDateTime, parseDay, toDayKey } from "@/lib/dates";
 import {
   activitySchema,
   bookingSchema,
@@ -45,6 +46,27 @@ export async function deleteActivity(tripId: string, id: string): Promise<void> 
   refresh(tripId);
 }
 
+/** Salva l'immagine dell'attività (campo "image" del FormData) nel database. */
+export async function setActivityImage(
+  tripId: string,
+  id: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Nessun file" };
+  if (!file.type.startsWith("image/")) return { ok: false, error: "Il file non è un'immagine" };
+  if (file.size > IMAGE_MAX_BYTES) return { ok: false, error: "Immagine troppo grande (max 4 MB)" };
+  const image = Buffer.from(await file.arrayBuffer());
+  await db.activity.update({ where: { id, tripId }, data: { image, imageType: file.type } });
+  refresh(tripId);
+  return ok(null);
+}
+
+export async function removeActivityImage(tripId: string, id: string): Promise<void> {
+  await db.activity.update({ where: { id, tripId }, data: { image: null, imageType: null } });
+  refresh(tripId);
+}
+
 // ---------- Spese ----------
 
 function expenseData(input: ExpenseInput) {
@@ -59,14 +81,22 @@ export async function saveExpense(
 ): Promise<ActionResult> {
   const r = expenseData(input);
   if (!r.data) return invalid(r.error);
-  if (id) await db.expense.update({ where: { id, tripId }, data: r.data });
-  else await db.expense.create({ data: { ...r.data, tripId } });
+  // Le spese generate da una prenotazione si modificano solo dalla prenotazione.
+  if (id) {
+    const { count } = await db.expense.updateMany({
+      where: { id, tripId, bookingId: null },
+      data: r.data,
+    });
+    if (count === 0) return { ok: false, error: "Questa spesa si modifica dalla prenotazione" };
+  } else {
+    await db.expense.create({ data: { ...r.data, tripId } });
+  }
   refresh(tripId);
   return ok(null);
 }
 
 export async function deleteExpense(tripId: string, id: string): Promise<void> {
-  await db.expense.delete({ where: { id, tripId } });
+  await db.expense.deleteMany({ where: { id, tripId, bookingId: null } });
   refresh(tripId);
 }
 
@@ -94,6 +124,8 @@ export async function deleteChecklistItem(tripId: string, id: string): Promise<v
 }
 
 // ---------- Prenotazioni ----------
+// Una prenotazione con prezzo genera una spesa collegata (Expense.bookingId): viene creata,
+// aggiornata o rimossa insieme alla prenotazione (eliminazione in cascata).
 
 function bookingData(input: BookingInput) {
   const p = bookingSchema.safeParse(input);
@@ -111,8 +143,31 @@ export async function saveBooking(
 ): Promise<ActionResult> {
   const r = bookingData(input);
   if (!r.data) return invalid(r.error);
-  if (id) await db.booking.update({ where: { id, tripId }, data: r.data });
-  else await db.booking.create({ data: { ...r.data, tripId } });
+  const data = r.data;
+
+  await db.$transaction(async (tx) => {
+    const booking = id
+      ? await tx.booking.update({ where: { id, tripId }, data })
+      : await tx.booking.create({ data: { ...data, tripId } });
+
+    // Il prezzo della prenotazione diventa (o aggiorna) la spesa corrispondente nel budget.
+    if (data.price) {
+      const expense = {
+        description: data.title,
+        amount: data.price,
+        category: BOOKING_EXPENSE_CATEGORY[data.type],
+        date: parseDay(toDayKey(data.startAt)),
+      };
+      await tx.expense.upsert({
+        where: { bookingId: booking.id },
+        create: { ...expense, tripId, bookingId: booking.id },
+        update: expense,
+      });
+    } else {
+      await tx.expense.deleteMany({ where: { bookingId: booking.id } });
+    }
+  });
+
   refresh(tripId);
   return ok(null);
 }

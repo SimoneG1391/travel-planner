@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Ticket } from "lucide-react";
 import { deleteExpense } from "@/actions/items";
 import { AddPanel, Editable } from "@/components/editable";
 import { ExpenseForm } from "@/components/forms/expense-form";
@@ -77,15 +79,30 @@ export default async function BudgetPage({ params }: PageProps<"/trips/[id]/budg
               return (
                 <li key={e.id} className="py-2.5">
                   <Editable
-                    onDelete={deleteExpense.bind(null, trip.id, e.id)}
+                    // Le spese nate da una prenotazione si gestiscono dalla prenotazione.
+                    onDelete={e.bookingId ? undefined : deleteExpense.bind(null, trip.id, e.id)}
+                    actions={
+                      e.bookingId && (
+                        <Link
+                          href={`/trips/${trip.id}/prenotazioni`}
+                          title="Gestita dalla prenotazione"
+                          aria-label="Vai alla prenotazione"
+                          className="flex h-8 w-[4.125rem] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-700"
+                        >
+                          <Ticket className="size-4" />
+                        </Link>
+                      )
+                    }
                     form={
-                      <ExpenseForm
-                        tripId={trip.id}
-                        id={e.id}
-                        initial={expenseToInput(e)}
-                        defaultDate={defaultDate}
-                        currency={trip.currency}
-                      />
+                      !e.bookingId && (
+                        <ExpenseForm
+                          tripId={trip.id}
+                          id={e.id}
+                          initial={expenseToInput(e)}
+                          defaultDate={defaultDate}
+                          currency={trip.currency}
+                        />
+                      )
                     }
                     view={
                       <div className="flex items-center gap-3">
@@ -94,7 +111,10 @@ export default async function BudgetPage({ params }: PageProps<"/trips/[id]/budg
                         />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{e.description}</p>
-                          <p className="text-xs text-slate-500">{formatShort(e.date)}</p>
+                          <p className="text-xs text-slate-500">
+                            {formatShort(e.date)}
+                            {e.bookingId && " · da prenotazione"}
+                          </p>
                         </div>
                         <Badge className="hidden sm:inline-flex">{CATEGORY_LABELS[cat]}</Badge>
                         <span className="w-24 text-right text-sm font-semibold">

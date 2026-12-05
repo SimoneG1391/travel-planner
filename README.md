@@ -3,6 +3,15 @@
 Sito per organizzare e gestire un viaggio: **itinerario** giorno per giorno, **budget e spese**,
 **checklist** (bagagli e cose da fare) e **prenotazioni** (voli, alloggi, treni, auto).
 
+Dettagli:
+
+- ogni attività si apre in una **modale** con immagine dedicata (caricata dal browser, ridotta a
+  max 1600px e salvata nel database), luogo con link alla mappa e note;
+- nei form di attività e prenotazioni il giorno si sceglie da una **select con i giorni
+  dell'itinerario** ("Giorno 2 · martedì 5 gennaio");
+- una prenotazione con prezzo crea automaticamente la **spesa corrispondente nel budget** e la
+  tiene allineata (modifica, rimozione del prezzo, eliminazione).
+
 App personale a utente singolo: niente login, i dati stanno in un file SQLite locale.
 
 ## Stack

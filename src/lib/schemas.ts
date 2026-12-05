@@ -7,18 +7,16 @@ import { BOOKING_TYPES, CHECKLIST_GROUPS, CURRENCIES, EXPENSE_CATEGORIES } from 
 const required = (label: string) => z.string().trim().min(1, `${label}: campo obbligatorio`);
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data non valida");
-const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const dateTime = z.string().regex(DATE_TIME, "Data e ora non valide");
 
 const optionalText = z
   .string()
   .trim()
   .transform((v) => (v === "" ? null : v));
 
-const optionalDateTime = z
+const time = z.string().regex(/^\d{2}:\d{2}$/, "Orario non valido");
+const optionalTime = z
   .string()
-  .refine((v) => v === "" || DATE_TIME.test(v), "Data e ora non valide")
-  .transform((v) => (v === "" ? null : v));
+  .refine((v) => v === "" || /^\d{2}:\d{2}$/.test(v), "Orario non valido");
 
 const parseAmount = (v: string) => Number(v.trim().replace(",", "."));
 
@@ -56,10 +54,7 @@ export const tripSchema = z
 
 export const activitySchema = z.object({
   date: day,
-  time: z
-    .string()
-    .refine((v) => v === "" || /^\d{2}:\d{2}$/.test(v), "Orario non valido")
-    .transform((v) => (v === "" ? null : v)),
+  time: optionalTime.transform((v) => (v === "" ? null : v)),
   title: required("Titolo"),
   location: optionalText,
   notes: optionalText,
@@ -77,12 +72,16 @@ export const checklistSchema = z.object({
   group: z.enum(CHECKLIST_GROUPS),
 });
 
+// Nel form inizio e fine sono divisi in giorno (select dei giorni del viaggio) e ora;
+// la trasformazione li ricompone in "YYYY-MM-DDTHH:mm".
 export const bookingSchema = z
   .object({
     type: z.enum(BOOKING_TYPES),
     title: required("Titolo"),
-    startAt: dateTime,
-    endAt: optionalDateTime,
+    startDay: day,
+    startTime: time,
+    endDay: z.string().refine((v) => v === "" || day.safeParse(v).success, "Data non valida"),
+    endTime: optionalTime,
     confirmationCode: optionalText,
     provider: optionalText,
     url: z
@@ -93,9 +92,18 @@ export const bookingSchema = z
     price: optionalAmount,
     notes: optionalText,
   })
+  .refine((b) => b.endDay !== "" || b.endTime === "", {
+    message: "Scegli anche il giorno di fine",
+    path: ["endDay"],
+  })
+  .transform(({ startDay, startTime, endDay, endTime, ...rest }) => ({
+    ...rest,
+    startAt: `${startDay}T${startTime}`,
+    endAt: endDay ? `${endDay}T${endTime || "23:59"}` : null,
+  }))
   .refine((b) => !b.endAt || b.endAt >= b.startAt, {
     message: "La fine deve essere successiva all'inizio",
-    path: ["endAt"],
+    path: ["endDay"],
   });
 
 export type TripInput = z.input<typeof tripSchema>;

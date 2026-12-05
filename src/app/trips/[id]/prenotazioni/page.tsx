@@ -5,7 +5,7 @@ import { AddPanel, Editable } from "@/components/editable";
 import { BookingForm } from "@/components/forms/booking-form";
 import { Badge, Card, Empty } from "@/components/ui";
 import { BOOKING_LABELS, BOOKING_TYPES, isOneOf } from "@/lib/constants";
-import { formatDateTime, toDayKey } from "@/lib/dates";
+import { dayOptions, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { bookingToInput } from "@/lib/to-input";
 import { getTrip } from "@/lib/trips";
@@ -15,13 +15,13 @@ export const metadata = { title: "Prenotazioni" };
 export default async function BookingsPage({ params }: PageProps<"/trips/[id]/prenotazioni">) {
   const { id } = await params;
   const trip = await getTrip(id);
-  const defaultStart = `${toDayKey(trip.startDate)}T09:00`;
+  const days = dayOptions(trip.startDate, trip.endDate);
   const total = trip.bookings.reduce((sum, b) => sum + (b.price ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-6">
       <AddPanel label="Aggiungi prenotazione">
-        <BookingForm tripId={trip.id} defaultStart={defaultStart} currency={trip.currency} />
+        <BookingForm tripId={trip.id} days={days} currency={trip.currency} />
       </AddPanel>
 
       <Card>
@@ -29,7 +29,7 @@ export default async function BookingsPage({ params }: PageProps<"/trips/[id]/pr
           <h2 className="font-semibold">Prenotazioni</h2>
           {total > 0 && (
             <span className="text-sm text-slate-500">
-              Totale {formatMoney(total, trip.currency)}
+              Totale {formatMoney(total, trip.currency)} · incluso nel budget
             </span>
           )}
         </div>
@@ -46,7 +46,7 @@ export default async function BookingsPage({ params }: PageProps<"/trips/[id]/pr
                       tripId={trip.id}
                       id={b.id}
                       initial={bookingToInput(b)}
-                      defaultStart={defaultStart}
+                      days={days}
                       currency={trip.currency}
                     />
                   }

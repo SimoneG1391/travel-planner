@@ -2,8 +2,10 @@
 
 import { saveBooking } from "@/actions/items";
 import { BOOKING_LABELS, BOOKING_TYPES } from "@/lib/constants";
+import type { DayOption } from "@/lib/dates";
 import { bookingSchema, type BookingInput } from "@/lib/schemas";
 import { Field, Input, Select, Textarea } from "../ui";
+import { DaySelect } from "./day-select";
 import { FormFooter } from "./form-footer";
 import { useActionForm } from "./use-action-form";
 
@@ -11,13 +13,13 @@ export function BookingForm({
   tripId,
   id,
   initial,
-  defaultStart,
+  days,
   currency,
 }: {
   tripId: string;
   id?: string;
   initial?: BookingInput;
-  defaultStart: string;
+  days: DayOption[];
   currency: string;
 }) {
   const { form, onSubmit, serverError } = useActionForm({
@@ -27,8 +29,10 @@ export function BookingForm({
       ({
         type: "volo",
         title: "",
-        startAt: defaultStart,
-        endAt: "",
+        startDay: days[0]?.value ?? "",
+        startTime: "09:00",
+        endDay: "",
+        endTime: "",
         confirmationCode: "",
         provider: "",
         url: "",
@@ -54,12 +58,25 @@ export function BookingForm({
       <Field label="Titolo" error={e.title?.message} className="sm:col-span-3">
         <Input placeholder="Volo MXP → NRT, Hotel Shinjuku…" {...register("title")} />
       </Field>
-      <Field label="Inizio / check-in" error={e.startAt?.message} className="sm:col-span-2">
-        <Input type="datetime-local" {...register("startAt")} />
+      <Field label="Inizio / check-in" error={e.startDay?.message} className="sm:col-span-2">
+        <DaySelect days={days} current={initial?.startDay} {...register("startDay")} />
       </Field>
-      <Field label="Fine / check-out" error={e.endAt?.message} className="sm:col-span-2">
-        <Input type="datetime-local" {...register("endAt")} />
+      <Field label="Ora" error={e.startTime?.message}>
+        <Input type="time" {...register("startTime")} />
       </Field>
+      <div className="hidden sm:block" />
+      <Field label="Fine / check-out" error={e.endDay?.message} className="sm:col-span-2">
+        <DaySelect
+          days={days}
+          current={initial?.endDay || undefined}
+          placeholder="— nessuna —"
+          {...register("endDay")}
+        />
+      </Field>
+      <Field label="Ora" error={e.endTime?.message}>
+        <Input type="time" {...register("endTime")} />
+      </Field>
+      <div className="hidden sm:block" />
       <Field label="Fornitore" error={e.provider?.message}>
         <Input placeholder="ITA Airways, Booking…" {...register("provider")} />
       </Field>
@@ -67,7 +84,7 @@ export function BookingForm({
         <Input placeholder="ABC123" {...register("confirmationCode")} />
       </Field>
       <Field label={`Prezzo (${currency})`} error={e.price?.message}>
-        <Input inputMode="decimal" {...register("price")} />
+        <Input inputMode="decimal" placeholder="Va anche nel budget" {...register("price")} />
       </Field>
       <Field label="Link" error={e.url?.message}>
         <Input type="url" placeholder="https://…" {...register("url")} />

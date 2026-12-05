@@ -41,3 +41,15 @@ export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "JPY"] as const;
 export function isOneOf<T extends string>(list: readonly T[], value: string): value is T {
   return (list as readonly string[]).includes(value);
 }
+
+/** Categoria della spesa generata automaticamente da una prenotazione. */
+export const BOOKING_EXPENSE_CATEGORY: Record<BookingType, ExpenseCategory> = {
+  volo: "trasporti",
+  treno: "trasporti",
+  auto: "trasporti",
+  hotel: "alloggio",
+  altro: "altro",
+};
+
+/** Limiti per l'immagine di un'attività (il browser la ridimensiona prima dell'invio). */
+export const IMAGE_MAX_BYTES = 4 * 1024 * 1024;

@@ -1,7 +1,7 @@
 // Converte i record del DB nei valori (stringhe) attesi dai form di modifica.
 import type { Activity, Booking, Expense, Trip } from "@prisma/client";
 import { CURRENCIES, isOneOf, type BookingType, type ExpenseCategory } from "./constants";
-import { toDateTimeInput, toDayKey } from "./dates";
+import { toDayKey } from "./dates";
 import type { ActivityInput, BookingInput, ExpenseInput, TripInput } from "./schemas";
 
 const str = (v: string | number | null) => (v === null ? "" : String(v));
@@ -16,7 +16,9 @@ export const tripToInput = (t: Trip): TripInput => ({
   notes: str(t.notes),
 });
 
-export const activityToInput = (a: Activity): ActivityInput => ({
+export const activityToInput = (
+  a: Pick<Activity, "date" | "time" | "title" | "location" | "notes">,
+): ActivityInput => ({
   date: toDayKey(a.date),
   time: str(a.time),
   title: a.title,
@@ -34,8 +36,10 @@ export const expenseToInput = (e: Expense): ExpenseInput => ({
 export const bookingToInput = (b: Booking): BookingInput => ({
   type: b.type as BookingType,
   title: b.title,
-  startAt: toDateTimeInput(b.startAt),
-  endAt: b.endAt ? toDateTimeInput(b.endAt) : "",
+  startDay: toDayKey(b.startAt),
+  startTime: b.startAt.toISOString().slice(11, 16),
+  endDay: b.endAt ? toDayKey(b.endAt) : "",
+  endTime: b.endAt ? b.endAt.toISOString().slice(11, 16) : "",
   confirmationCode: str(b.confirmationCode),
   provider: str(b.provider),
   url: str(b.url),

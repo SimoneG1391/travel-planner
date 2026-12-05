@@ -18,11 +18,6 @@ export function toDayKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Date -> "2026-07-01T14:30" (valore per <input type="datetime-local">) */
-export function toDateTimeInput(date: Date): string {
-  return date.toISOString().slice(0, 16);
-}
-
 /** Tutti i giorni tra start ed end inclusi, come "YYYY-MM-DD". */
 export function eachDay(start: Date, end: Date): string[] {
   const days: string[] = [];
@@ -79,4 +74,17 @@ export const formatDateTime = (d: Date) => `${formatShort(d)}, ${formatTime(d)}`
 
 export function formatRange(start: Date, end: Date): string {
   return `${formatShort(start)} – ${formatLong(end)}`;
+}
+
+export interface DayOption {
+  value: string;
+  label: string;
+}
+
+/** Giorni dell'itinerario per le select dei form: "Giorno 1 · lunedì 4 gennaio". */
+export function dayOptions(start: Date, end: Date): DayOption[] {
+  return eachDay(start, end).map((value, i) => ({
+    value,
+    label: `Giorno ${i + 1} · ${formatDay(parseDay(value))}`,
+  }));
 }

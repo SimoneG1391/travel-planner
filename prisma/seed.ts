@@ -14,7 +14,7 @@ const day = (offset: number, time = "00:00") => {
 async function main() {
   await db.trip.deleteMany({ where: { name: "Weekend a Lisbona (demo)" } });
 
-  await db.trip.create({
+  const trip = await db.trip.create({
     data: {
       name: "Weekend a Lisbona (demo)",
       destination: "Lisbona, Portogallo",
@@ -55,8 +55,7 @@ async function main() {
       },
       expenses: {
         create: [
-          { date: day(0), description: "Volo A/R", amount: 180, category: "trasporti" },
-          { date: day(0), description: "Hotel (acconto)", amount: 120, category: "alloggio" },
+          { date: day(30), description: "Cena al Time Out Market", amount: 42.5, category: "cibo" },
         ],
       },
       checklist: {
@@ -70,6 +69,24 @@ async function main() {
       },
     },
   });
+
+  // Come fa l'app: ogni prenotazione con prezzo ha la sua spesa collegata nel budget.
+  const bookings = await db.booking.findMany({ where: { tripId: trip.id } });
+  for (const b of bookings) {
+    if (!b.price) continue;
+    const startDay = new Date(b.startAt);
+    startDay.setUTCHours(0, 0, 0, 0);
+    await db.expense.create({
+      data: {
+        tripId: trip.id,
+        bookingId: b.id,
+        description: b.title,
+        amount: b.price,
+        category: b.type === "hotel" ? "alloggio" : "trasporti",
+        date: startDay,
+      },
+    });
+  }
   console.log("Viaggio demo creato.");
 }
 
